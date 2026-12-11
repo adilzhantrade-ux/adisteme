@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=7';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=7';
+import { createStore, errorText, validEmail } from './store.js?v=8';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=8';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=7';
-import { petSound } from './fun.js?v=7';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=7';
+} from './fun.js?v=8';
+import { petSound } from './fun.js?v=8';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=8';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
@@ -14,7 +14,7 @@ const FILTERS = { all: 'Барлығы', todo: 'Қалғаны', done: 'Бітк
 const LINES = ['SMART PRO', 'JUN PRO', 'VIP', 'PREM', 'STAN', 'SMART', 'JUNIOR', 'TURBO'];
 // Құрастыруы ортақ бөлімдер мен тапсырмалар: біреуіне белгі қойса, екіншісіне де қойылады (ҚЖ, ПФ бөлек)
 const LINKED_LINES = ['VIP', 'PREM'];
-const LINKED_KINDS = ['СТ', 'КУИЗ'];
+const LINKED_KINDS = ['СТ', 'КУИЗ', 'ҮЖ 1-БЛОК', 'ҮЖ 2-БЛОК'];
 // TURBO (қосымша үй жұмысы) — SMART PRO-ның бөлігі
 const LINE_ALIASES = { TURBO: 'SMART PRO' };
 const CHECK_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7"/></svg>';
@@ -708,12 +708,17 @@ function openTemplate() {
   const from = monthIndex(TEMPLATE_LABEL);
   const to = monthIndex(periodLabel(S.current));
   const offset = from != null && to != null ? to - from : 0;
-  const old = S.tasks.filter((t) => isVisible(t, S.current));
+  const VPS = ['VIP', 'PREM', 'STAN'];
+  const visible = S.tasks.filter((t) => isVisible(t, S.current));
+  const old = visible.filter((t) => !VPS.includes(lineOf(t.name)));
+  const has = (r) => visible.some((t) => t.subject === r.subject && t.name.toLowerCase() === r.name.toLowerCase()
+    && t.week === r.week && monthOf(t, S.current) === Math.max(1, r.base_month + offset));
+  const missing = templateRows().filter((r) => !has(r));
   openDialog(`
     <h2>VPS тапсырмаларын қосу</h2>
-    <p class="hint">${templateRows().length} тапсырма · <b>${esc(periodLabel(S.current))}</b> айынан бастап</p>
+    <p class="hint">${missing.length ? `${missing.length} тапсырма қосылады` : 'Барлық тапсырма қосылып қойған'} · <b>${esc(periodLabel(S.current))}</b> айынан бастап</p>
     <ul class="tpl-list">
-      <li><b>VIP</b><span>ТС · СТ · Геом ҮЖ · КУИЗ</span></li>
+      <li><b>VIP</b><span>ТС · СТ · ҮЖ 1, 2-блок · Геом ҮЖ · КУИЗ</span></li>
       <li><b>PREM</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
       <li><b>STAN</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
     </ul>
@@ -727,7 +732,8 @@ function openTemplate() {
     </div>`, {
     save: async (f) => {
       let order = Math.max(0, ...S.tasks.map((t) => t.sort_order));
-      const rows = templateRows().map((r) => ({
+      if (!missing.length) return;
+      const rows = missing.map((r) => ({
         ...r, base_month: Math.max(1, r.base_month + offset), start_period: S.current, sort_order: ++order,
       }));
       await S.store.addTasks(rows);
