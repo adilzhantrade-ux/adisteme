@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=8';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=8';
+import { createStore, errorText, validEmail } from './store.js?v=9';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=9';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=8';
-import { petSound } from './fun.js?v=8';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=8';
+} from './fun.js?v=9';
+import { petSound } from './fun.js?v=9';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=9';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];

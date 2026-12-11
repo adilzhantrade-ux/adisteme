@@ -61,8 +61,8 @@ function rng(seed) {
 }
 
 // Көлем беретін радиал градиент: жарық жоғарыдан-солдан түседі
-const shadeGrad = (id, p, { light = p.light, base = p.fur, dark = p.shade, cx = 0.4, cy = 0.28, r = 0.85 } = {}) =>
-  `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}"><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient>`;
+const shadeGrad = (id, p, { light = p.light, base = p.fur, dark = p.shade, cx = 0.4, cy = 0.28, r = 0.85, user = false } = {}) =>
+  `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r="${r}"${user ? ' gradientUnits="userSpaceOnUse"' : ''}><stop offset="0" stop-color="${light}"/><stop offset=".55" stop-color="${base}"/><stop offset="1" stop-color="${dark}"/></radialGradient>`;
 
 // Жиектегі жүн талшықтары: эллипс бойымен сыртқа қарай қысқа сызықтар
 function fur(cx, cy, rx, ry, a0, a1, n, len, color, w = 1.3, seed = 7) {
@@ -393,7 +393,10 @@ function sideEye(p, cx, cy, w = 6.5, h = 4.6) {
     : `<circle cx="${f(cx + 0.6)}" cy="${cy}" r="${f(h * 0.3)}" fill="${EYE}"/>`;
   return `<path d="${a}" fill="${p.iris[1]}"/>${pupil}<circle cx="${f(cx + 1.6)}" cy="${f(cy - 1)}" r=".7" fill="#fff"/><path d="${a}" fill="none" stroke="${EYE}" stroke-width="1"/>`;
 }
-const wdefs = (u, p) => `<defs>${shadeGrad(`${u}-b`, p, { cx: 0.5, cy: 0.15, r: 0.9 })}${shadeGrad(`${u}-h`, p, { cx: 0.4, cy: 0.25, r: 0.8 })}</defs>`;
+// Жүрістегі дене, аяқ, сан бір жарық өрісінде боялады — бөлшектер бір-біріне жалғасып көрінеді
+const wdefs = (u, p) => `<defs>${shadeGrad(`${u}-b`, p, { cx: 78, cy: 34, r: 62, user: true })}${shadeGrad(`${u}-h`, p, { cx: 0.4, cy: 0.25, r: 0.8 })}</defs>`;
+// Жақын аяқтардың үстіне сан мен иық — аяқ денеден шығып тұрғандай
+const joints = (fill, [tx, ty, trx, try_], [sx, sy, srx, sry]) => `<g class="walk-body"><ellipse cx="${tx}" cy="${ty}" rx="${trx}" ry="${try_}" fill="${fill}"/><ellipse cx="${sx}" cy="${sy}" rx="${srx}" ry="${sry}" fill="${fill}"/></g>`;
 
 const WALK = {
   cat: (p) => {
@@ -408,9 +411,10 @@ const WALK = {
       <path d="M40 56C40 46 52 42 70 43C88 42 100 44 106 52C109 60 104 68 95 69L52 69C44 69 40 64 40 56Z" fill="url(#${u}-b)"/>
       <path d="M56 66C68 70 84 70 96 66" stroke="${p.white}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/>
       <path d="M56 44q3 6 0 11M66 43q3 7 0 12M76 43q3 7 0 12M86 44q3 6 0 10" stroke="${p.stripe}" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>
+      <path d="M90 47C96 40 104 37 111 38L116 54C108 60 98 62 90 60Z" fill="url(#${u}-b)"/>
       <g class="walk-head">
-        <path d="M105 30L107 13L116 26Z" fill="${p.shade}"/>
-        <path d="M114 27L123 12L126 30Z" fill="url(#${u}-h)"/><path d="M117 26L122 17L123.5 28Z" fill="${p.inner}"/>
+        <g transform="translate(0 5)"><path d="M105 31L107 13L117 27Z" fill="${p.shade}"/>
+        <path d="M113 28L123 12L127 31Z" fill="url(#${u}-h)"/><path d="M116.5 27L122 17L124 29Z" fill="${p.inner}"/></g>
         <path d="M100 52C98 42 104 31 116 30C125 30 130 35 133 40C135 43 134 46 131 47C127 49 123 51 118 53C110 56 102 57 100 52Z" fill="url(#${u}-h)"/>
         <path d="M110 36q2 -3 5 -3M108 40q3 -2 6 -1" stroke="${p.stripe}" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>
         <path d="M122 44C126 43 130 43 132 45C130 49 125 51 121 50Z" fill="${p.white}"/>
@@ -420,7 +424,8 @@ const WALK = {
         <path d="M128 45c6 -1 11 -1 16 -2M128 46.5c6 0 11 1 15 3" stroke="#fffaf2" stroke-width=".7" fill="none"/>
       </g>
     </g>
-    ${leg('l1', 54, 58, 9, 40, 'url(#' + u + '-b)', p.paw)}${leg('l2', 98, 58, 9, 40, 'url(#' + u + '-b)', p.paw)}`);
+    ${leg('l1', 54, 58, 9, 40, 'url(#' + u + '-b)', p.paw)}${leg('l2', 98, 58, 9, 40, 'url(#' + u + '-b)', p.paw)}
+    ${joints(`url(#${u}-b)`, [59, 61, 10.5, 9.5], [101.5, 60, 7, 8.5])}`);
   },
 
   tiger: (p) => {
@@ -449,7 +454,8 @@ const WALK = {
         <path d="M144 51c6 -1 10 -1 14 -2M144 53c5 1 9 2 13 4" stroke="#fffaf2" stroke-width=".7" fill="none"/>
       </g>
     </g>
-    ${leg('l1', 44, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}${leg('l2', 108, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}`);
+    ${leg('l1', 44, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}${leg('l2', 108, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}
+    ${joints(`url(#${u}-b)`, [51, 66, 14, 12], [114.5, 65, 9.5, 11])}`);
   },
 
   lion: (p) => {
@@ -475,23 +481,22 @@ const WALK = {
         <path d="M149 51q-2 2.6 -5 1.8" stroke="${EYE}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
       </g>
     </g>
-    ${leg('l1', 44, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}${leg('l2', 106, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}`);
+    ${leg('l1', 44, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}${leg('l2', 106, 64, 14, 42, 'url(#' + u + '-b)', p.paw)}
+    ${joints(`url(#${u}-b)`, [51, 66, 14, 12], [112.5, 65, 9.5, 11])}`);
   },
 
   wolf: (p) => {
     const u = 'wolf-w';
     return walkWrap(`${wdefs(u, p)}
     <g class="walk-tail">
-      <path d="M34 52C20 58 16 76 22 88" stroke="${p.fur}" stroke-width="12" fill="none" stroke-linecap="round"/>
-      ${fur(25, 70, 7, 16, Math.PI * 0.4, Math.PI * 1.4, 10, 3, p.fur, 1.5, 73)}
-      <path d="M21 85C21 89 21 91 22 92" stroke="${p.dark}" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <path d="M34 50C22 56 17 68 18 82" stroke="${p.fur}" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <path d="M18.4 76C18 79 18 81 18.2 83" stroke="${p.dark}" stroke-width="9" fill="none" stroke-linecap="round"/>
     </g>
     ${leg('l2', 42, 56, 8, 46, p.shade, p.shade)}${leg('l1', 94, 56, 8, 46, p.shade, p.shade)}
     <g class="walk-body">
       <path d="M30 54C30 42 50 38 72 40C92 40 106 42 110 52C112 62 106 72 98 74C88 76 78 66 66 66C54 68 40 66 34 62Z" fill="url(#${u}-b)"/>
-      <path d="M36 48C52 38 84 38 102 46C84 44 56 44 36 52Z" fill="${p.dark}" opacity=".5"/>
-      <ellipse cx="102" cy="62" rx="8" ry="11" fill="${p.white}"/>
-      ${fur(102, 62, 7, 10, Math.PI * 0.2, Math.PI * 0.9, 8, 2.6, p.white, 1.2, 79)}
+      <path d="M36 48C52 38 84 38 102 46C84 44 56 44 36 52Z" fill="${p.dark}" opacity=".3"/>
+      <path d="M98 44C104 40 110 38 114 40L118 50C112 56 104 58 98 56Z" fill="url(#${u}-b)"/>
       <g class="walk-head">
         <path d="M106 32L108 8L118 26Z" fill="${p.shade}"/>
         <path d="M115 26L123 6L127 30Z" fill="url(#${u}-h)"/><path d="M118 25L122 14L124 28Z" fill="${p.inner}"/>
@@ -503,7 +508,8 @@ const WALK = {
         <path d="M130 47.2L144 45.6" stroke="${EYE}" stroke-width="1.1" stroke-linecap="round"/>
       </g>
     </g>
-    ${leg('l1', 48, 56, 9, 48, 'url(#' + u + '-b)', p.paw)}${leg('l2', 100, 56, 9, 48, 'url(#' + u + '-b)', p.paw)}`);
+    ${leg('l1', 48, 56, 9, 48, 'url(#' + u + '-b)', p.paw)}${leg('l2', 100, 56, 9, 48, 'url(#' + u + '-b)', p.paw)}
+    ${joints(`url(#${u}-b)`, [53, 59, 10, 10], [104, 58, 7, 9])}<g class="walk-body"><path d="M106 52C110 54 112 58 111 64C108 66 105 65 104 62Z" fill="${p.white}"/></g>`);
   },
 
   fox: (p) => {
@@ -529,14 +535,15 @@ const WALK = {
         <ellipse cx="131.5" cy="48.6" rx="2.4" ry="2" fill="${p.nose}"/>
       </g>
     </g>
-    ${sock('l1', 54, 62, 7, 38, p.fur)}${sock('l2', 90, 62, 7, 38, p.fur)}`);
+    ${sock('l1', 54, 62, 7, 38, `url(#${u}-b)`)}${sock('l2', 90, 62, 7, 38, `url(#${u}-b)`)}
+    ${joints(`url(#${u}-b)`, [58.5, 63, 8.5, 7.5], [93.5, 62.5, 6, 6.5])}`);
   },
 
   panda: (p) => {
     const u = 'panda-w';
     const d = `url(#${u}-d)`;
-    return walkWrap(`<defs>${shadeGrad(`${u}-b`, p, { cx: 0.5, cy: 0.15, r: 0.9 })}${shadeGrad(`${u}-h`, p, { cx: 0.4, cy: 0.25, r: 0.8 })}
-      ${shadeGrad(`${u}-d`, p, { light: p.dark2, base: p.dark, dark: '#0d0d0d', cx: 0.35, cy: 0.2 })}</defs>
+    return walkWrap(`<defs>${shadeGrad(`${u}-b`, p, { cx: 78, cy: 34, r: 62, user: true })}${shadeGrad(`${u}-h`, p, { cx: 0.4, cy: 0.25, r: 0.8 })}
+      ${shadeGrad(`${u}-d`, p, { light: p.dark2, base: p.dark, dark: '#0d0d0d', cx: 78, cy: 40, r: 60, user: true })}</defs>
     <g class="walk-tail"><circle cx="35" cy="56" r="5.5" fill="${p.fur}"/></g>
     ${leg('l2', 42, 74, 14, 28, p.dark, p.dark)}${leg('l1', 94, 74, 14, 28, p.dark, p.dark)}
     <g class="walk-body">
@@ -554,7 +561,8 @@ const WALK = {
         <path d="M137 50.5q-1.5 2.5 -4 1.5" stroke="${EYE}" stroke-width="1.1" fill="none" stroke-linecap="round"/>
       </g>
     </g>
-    ${leg('l1', 50, 74, 15, 30, d, p.dark)}${leg('l2', 100, 74, 15, 30, d, p.dark)}`);
+    ${leg('l1', 50, 74, 15, 30, d, p.dark)}${leg('l2', 100, 74, 15, 30, d, p.dark)}
+    ${joints(d, [57, 75, 12, 9], [107, 74, 10, 9])}`);
   },
 };
 
