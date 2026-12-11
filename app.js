@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=5';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=5';
+import { createStore, errorText, validEmail } from './store.js?v=6';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=6';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=5';
-import { petSound } from './fun.js?v=5';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=5';
+} from './fun.js?v=6';
+import { petSound } from './fun.js?v=6';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=6';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
@@ -298,7 +298,8 @@ function toast(text, kind = 'info') {
 
 // ------------------------------------------------------------ Кіру беті
 
-const markHtml = '<div class="logo" aria-hidden="true">✓</div>';
+const LOGO_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" class="lg-bg"/><path d="M8 16.8l5.2 5.2L24 10.6" class="lg-check"/><circle cx="24.6" cy="23.8" r="3.1" class="lg-dot"/></svg>';
+const markHtml = `<div class="logo">${LOGO_SVG}</div>`;
 
 function renderAuth(mode = 'in') {
   const demo = S.store.demo;
@@ -410,7 +411,7 @@ function renderMain() {
   app.innerHTML = `
     <header class="top">
       <div class="top-row wrap">
-        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">Әдістеме</span></div>
+        <div class="brand"><span class="brand-mark">${LOGO_SVG}</span><span class="brand-text">Әдістеме</span></div>
         <label class="period">
           <span class="sr">Ай</span>
           <select id="period">${[...S.periods].reverse().map((p) => `<option value="${p.id}" ${p.id === S.view ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
@@ -486,6 +487,17 @@ function renderBoard(all, archive) {
 }
 
 function renderSections(archive) {
+  // VIP, PREM, STAN бос болса — үлгі тізімді бір батырмамен қосу
+  const vpsEmpty = !archive && !visibleTasks().some((t) => ['VIP', 'PREM', 'STAN'].includes(lineOf(t.name)));
+  const banner = vpsEmpty ? `
+    <div class="tpl-banner">
+      <div><b>VPS тапсырмалары әлі қосылмаған</b><p>VIP, PREM, STAN — ${templateRows().length} тапсырма: ТС, СТ, ҮЖ, КУИЗ. Алгебра 1, 3-апта, геометрия 2, 4-апта.</p></div>
+      <button class="btn primary" data-act="template">Тапсырмаларды қосу</button>
+    </div>` : '';
+  return banner + renderSectionList(archive);
+}
+
+function renderSectionList(archive) {
   const matches = (t) => S.filter === 'all' || (S.filter === 'done' ? isComplete(t) : !isComplete(t));
   const html = sectionsOf(S.subject).map((sec) => {
     const cards = sec.groups.map((g) => renderGroup(g, g.tasks.filter(matches), archive)).join('');
@@ -591,6 +603,7 @@ app.addEventListener('click', async (e) => {
   else if (act === 'edit-task') openEditTask(task);
   else if (act === 'edit-group') openEditGroup(el.closest('[data-group]').dataset.group);
   else if (act === 'add') openAdd();
+  else if (act === 'template') openTemplate();
   else if (act === 'menu') openMenu();
   else if (act === 'badges') openBadges();
   else if (act === 'rename') openRename();
