@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=4';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=4';
+import { createStore, errorText, validEmail } from './store.js?v=5';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=5';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=4';
-import { petSound } from './fun.js?v=4';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=4';
+} from './fun.js?v=5';
+import { petSound } from './fun.js?v=5';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=5';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
@@ -404,14 +404,13 @@ function renderSetup() {
 function renderMain() {
   const archive = S.view !== S.current;
   const all = stats(visibleTasks());
-  const pct = all.n ? Math.round(((all.ready + all.kzh + all.pf) / (all.n + all.kzhN + all.n)) * 100) : 0;
   const initial = (S.user.name || S.user.login || '?').trim().charAt(0).toUpperCase();
   const scrollY = window.scrollY;
 
   app.innerHTML = `
     <header class="top">
       <div class="top-row wrap">
-        <div class="brand"><span class="brand-mark">✓</span><span class="brand-text">Әдістеме</span></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">Әдістеме</span></div>
         <label class="period">
           <span class="sr">Ай</span>
           <select id="period">${[...S.periods].reverse().map((p) => `<option value="${p.id}" ${p.id === S.view ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select>
@@ -419,28 +418,19 @@ function renderMain() {
         <button class="theme-btn" data-act="theme" aria-label="Түнгі режим">${isDark() ? '☀️' : '🌙'}</button>
         <button class="avatar" data-act="menu" aria-label="Мәзір">${esc(initial)}</button>
       </div>
-      <div class="wrap summary">
-        <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div>
-        <div class="summary-stats">
-          <span><b>${all.ready}</b>/${all.n} дайын</span>
-          <span class="dot kzh"></span><span><b>${all.kzh}</b>/${all.kzhN} ҚЖ</span>
-          <span class="dot pf"></span><span><b>${all.pf}</b>/${all.n} ПФ</span>
-          <span class="q">${all.qDone.toLocaleString('ru')} / ${all.q.toLocaleString('ru')} сұрақ</span>
-        </div>
-      </div>
       <nav class="wrap tabs">
         ${Object.entries(SUBJECTS).map(([k, name]) => {
           const st = stats(visibleTasks(k));
-          return `<button class="tab ${S.subject === k ? 'on' : ''}" data-subject="${k}">${name}<span class="count">${st.ready}/${st.n}</span></button>`;
+          return `<button class="tab ${S.subject === k ? 'on' : ''}" data-subject="${k}">${name}<span class="count">${st.complete}/${st.n}</span></button>`;
         }).join('')}
       </nav>
     </header>
     ${S.store.demo ? '<div class="wrap"><p class="demo-note">Демо режим: деректер тек осы браузерде сақталады</p></div>' : ''}
     ${archive ? `<div class="wrap"><div class="archive">Архив: <b>${esc(periodLabel(S.view))}</b><button class="btn small" data-act="to-current">Қазіргі айға оралу</button></div></div>` : ''}
-    <div class="wrap">${renderHello(all, archive)}</div>
+    ${renderBoard(all, archive)}
     <div class="wrap toolbar">
       <div class="chips">${Object.entries(FILTERS).map(([k, v]) => `<button class="chip ${S.filter === k ? 'on' : ''}" data-filter="${k}">${v}</button>`).join('')}</div>
-      <div class="legend"><span><i class="dot kzh"></i>ҚЖ — қатемен жұмыс</span><span><i class="dot pf"></i>ПФ — платформаға салынды</span></div>
+      <div class="legend"><span><i class="dot ready"></i>Дайын</span><span><i class="dot kzh"></i>ҚЖ — қатемен жұмыс</span><span><i class="dot pf"></i>ПФ — платформаға салынды</span></div>
     </div>
     <main class="wrap">${renderSections(archive)}</main>
     ${archive ? '' : '<button class="fab" data-act="add"><span aria-hidden="true">+</span> Тапсырма қосу</button>'}`;
@@ -448,33 +438,50 @@ function renderMain() {
   window.scrollTo(0, scrollY);
 }
 
-function renderHello(all, archive) {
-  const readyPct = all.n ? Math.round((all.ready / all.n) * 100) : 0;
-  const mood = moodOf(readyPct);
+// Айдың тақтасы: үлкен пайыз, үш көрсеткіш, бөлімдер бойынша жолақтар
+function renderBoard(all, archive) {
+  const steps = all.n + all.kzhN + all.n;
+  const pct = steps ? Math.round(((all.ready + all.kzh + all.pf) / steps) * 100) : 0;
+  const mood = moodOf(all.n ? Math.round((all.ready / all.n) * 100) : 0);
   const xp = xpOf(all);
   const lv = levelOf(xp);
   const idx = monthIndex(periodLabel(S.current));
   const days = idx != null ? deadlineText(Math.floor(idx / 12), idx % 12) : null;
   const nBadges = Object.keys(badgesFor(S.user.id)).length;
   const name = (S.user.name || '').split(' ')[0];
+  const meter = (cls, label, v, n) => `
+    <div class="meter ${cls}">
+      <span class="meter-label">${label}</span>
+      <span class="meter-track"><i style="width:${n ? Math.round((v / n) * 100) : 0}%"></i></span>
+      <b>${v}<small>/${n}</small></b>
+    </div>`;
+  const lines = sectionsOf().filter((sec) => sec.groups.length).map((sec) => {
+    const st = stats(sec.groups.flatMap((g) => g.tasks));
+    const w = st.n ? Math.round((st.complete / st.n) * 100) : 0;
+    return `<li class="${st.complete === st.n ? 'ok' : ''}"><span>${esc(sec.line)}</span><span class="strip"><i style="width:${w}%"></i></span><b>${st.complete}/${st.n}</b></li>`;
+  }).join('');
   return `
-    <section class="hello">
-      <div class="hello-top">
-        <div class="hello-text">
-          <b>${greeting()}${name ? `, ${esc(name)}` : ''}!</b>
-          <span>${mood.text}</span>
+    <section class="board">
+      <div class="wrap board-grid">
+        <div class="board-main">
+          <p class="board-hello">${greeting()}${name ? `, ${esc(name)}` : ''}! <span>${mood.text}</span></p>
+          <div class="board-pct"><b>${pct}</b><span>%</span></div>
+          <p class="board-sub">${esc(periodLabel(S.view))} · ${all.complete} тапсырма толық бітті, ${all.n - all.complete} қалды</p>
+          <p class="board-q">${all.qDone.toLocaleString('ru')} / ${all.q.toLocaleString('ru')} сұрақ құрастырылды</p>
+        </div>
+        <div class="board-side">
+          ${meter('ready', 'Дайын', all.ready, all.n)}
+          ${meter('kzh', 'ҚЖ', all.kzh, all.kzhN)}
+          ${meter('pf', 'ПФ', all.pf, all.n)}
+          ${lines ? `<ul class="lines">${lines}</ul>` : ''}
         </div>
       </div>
-      <div class="hello-chips">
+      <div class="wrap board-foot">
         ${archive || !days ? '' : `<button class="info-chip ${days.urgent ? 'urgent' : ''}" data-act="rename" title="Ай атауын өзгерту">${days.text}</button>`}
         <button class="info-chip" data-act="badges">🏅 ${nBadges}/${BADGES.length} бейдж</button>
-        <button class="info-chip" data-act="level">${lv.icon} ${lv.index}-деңгей</button>
+        <button class="info-chip level-chip" data-act="level">${lv.icon} ${lv.index}-деңгей · ${esc(lv.name)}<span class="level-bar"><span style="width:${lv.pct}%"></span></span><small>${xp}${lv.next ? ` / ${lv.next.xp}` : ''} XP</small></button>
+        <p class="proverb">«${proverbOfDay()}»</p>
       </div>
-      <div class="level" data-act="level">
-        <div class="level-top"><span>${lv.icon} ${lv.name}</span><span>${xp}${lv.next ? ` / ${lv.next.xp}` : ''} XP</span></div>
-        <div class="level-bar"><span style="width:${lv.pct}%"></span></div>
-      </div>
-      <p class="proverb">«${proverbOfDay()}»</p>
     </section>`;
 }
 
@@ -517,13 +524,13 @@ function renderGroup(g, rows, archive) {
     <section class="card ${s.complete === s.n ? 'complete' : ''}" data-group="${esc(g.key)}">
       <header class="card-head">
         <div class="card-title">
-          <h3>${esc(g.name)} <span class="m">${g.month}-${g.monthly ? 'АЙ' : 'ай'}</span></h3>
+          <h3>${esc(shortName(g.name))} <span class="m">${g.month}-${g.monthly ? 'АЙ' : 'ай'}</span></h3>
           <p>${meta}</p>
         </div>
         <span class="pill ${s.complete === s.n ? 'ok' : ''}">${s.complete}/${s.n}</span>
         ${archive ? '' : '<button class="icon-btn" data-act="edit-group" aria-label="Топты өңдеу">⋯</button>'}
       </header>
-      <div class="grid-head" aria-hidden="true"><span></span><span>Орындалды</span><span>Дайын</span><span>${kzh ? 'ҚЖ' : ''}</span><span>ПФ</span></div>
+      <div class="grid-head" aria-hidden="true"><span></span><span>${g.tasks.every(noBuild) ? '' : 'Орындалды'}</span><span>${g.tasks.every(noBuild) ? '' : 'Дайын'}</span><span>${kzh ? 'ҚЖ' : ''}</span><span>ПФ</span></div>
       ${rows.map((t) => renderRow(t, archive)).join('')}
     </section>`;
 }

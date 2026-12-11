@@ -1,5 +1,5 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=4';
-import { templateRows } from './template.js?v=4';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=5';
+import { templateRows } from './template.js?v=5';
 
 // Екі жүзеге асыру бірдей интерфейспен: Supabase (нақты) және localStorage (демо).
 // Әр адам тек өз деректерін көреді.

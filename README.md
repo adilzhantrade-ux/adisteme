@@ -31,3 +31,10 @@ python3 -m http.server 8000
 ## Хостинг
 Кез келген статикалық хостинг: Vercel, Netlify, GitHub Pages, Cloudflare Pages.
 Vercel: репоны қосу → Framework: Other → build командасы жоқ.
+
+## VPS тапсырмалары (template.js)
+- Бөлімдер: VIP, PREM, STAN, JUN PRO, SMART PRO (атау басындағы сөз бойынша).
+- 1, 3-апта — алгебра, 2, 4-апта — геометрия.
+- ТС: құрастыру мен ҚЖ жоқ (нұсқа саны 0), тек ПФ.
+- VIP СТ ↔ PREM СТ, VIP КУИЗ ↔ PREM КУИЗ: құрастыру белгісі ортақ, ҚЖ мен ПФ бөлек (app.js → LINKED_LINES, LINKED_KINDS).
+- Ескі аккаунтқа: Мәзір → «VPS үлгі тізімін қосу».
