@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=6';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=6';
+import { createStore, errorText, validEmail } from './store.js?v=7';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=7';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=6';
-import { petSound } from './fun.js?v=6';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=6';
+} from './fun.js?v=7';
+import { petSound } from './fun.js?v=7';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=7';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
@@ -66,8 +66,9 @@ const labelOf = (t, p = S.view) => (t.week ? `${monthOf(t, p)}.${t.week}` : `${m
 const fullName = (t, p = S.view) => `${t.name} ${labelOf(t, p)}`;
 const hasKzh = (t) => t.has_kzh !== false;
 const progOf = (t) => S.progress.get(t.id) || { done: 0, kzh: false, pf: false };
-const noBuild = (t) => !(t.variants > 0); // ТС: құрастыру жоқ, тек ПФ
-const isReady = (t, p = progOf(t)) => p.done >= t.variants;
+// ТС (теориялық сабақ): құрастыру мен ҚЖ жоқ, тек ПФ. Атауынан танылады (база нұсқа санын ≥ 1 талап етеді).
+const noBuild = (t) => !(t.variants > 0) || /(^|\s)ТС$/i.test(t.name.trim());
+const isReady = (t, p = progOf(t)) => noBuild(t) || p.done >= t.variants;
 const isComplete = (t, p = progOf(t)) => isReady(t, p) && (p.kzh || !hasKzh(t)) && p.pf;
 const periodLabel = (id) => S.periods.find((p) => p.id === id)?.label || `${id}-кезең`;
 
@@ -116,16 +117,17 @@ function sectionsOf(subject) {
 }
 
 function stats(tasks) {
-  const s = { n: tasks.length, ready: 0, kzh: 0, kzhN: 0, pf: 0, complete: 0, q: 0, qDone: 0 };
+  const s = { n: tasks.length, bn: 0, ready: 0, kzh: 0, kzhN: 0, pf: 0, complete: 0, q: 0, qDone: 0 };
   for (const t of tasks) {
     const p = progOf(t);
-    if (isReady(t, p)) s.ready++;
+    if (!noBuild(t)) { s.bn++; if (isReady(t, p)) s.ready++; }
     if (hasKzh(t)) {
       s.kzhN++;
       if (p.kzh) s.kzh++;
     }
     if (p.pf) s.pf++;
     if (isComplete(t, p)) s.complete++;
+    if (noBuild(t)) continue;
     s.q += t.variants * t.questions;
     s.qDone += Math.min(p.done, t.variants) * t.questions;
   }
@@ -298,7 +300,7 @@ function toast(text, kind = 'info') {
 
 // ------------------------------------------------------------ Кіру беті
 
-const LOGO_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" class="lg-bg"/><path d="M8 16.8l5.2 5.2L24 10.6" class="lg-check"/><circle cx="24.6" cy="23.8" r="3.1" class="lg-dot"/></svg>';
+const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6f7cff"/><stop offset="1" stop-color="#9b6bff"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#lg-g)"/><rect x="1" y="1" width="38" height="38" rx="11" fill="none" stroke="#fff" stroke-opacity=".18"/><text x="18.5" y="28.5" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="800" fill="#fff">Ә</text><circle cx="31" cy="30" r="6.2" fill="#22b36b" stroke="#fff" stroke-width="2"/><path d="M28.3 30.1l1.9 1.9 3.4-3.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const markHtml = `<div class="logo">${LOGO_SVG}</div>`;
 
 function renderAuth(mode = 'in') {
@@ -441,43 +443,40 @@ function renderMain() {
 
 // Айдың тақтасы: үлкен пайыз, үш көрсеткіш, бөлімдер бойынша жолақтар
 function renderBoard(all, archive) {
-  const steps = all.n + all.kzhN + all.n;
+  const steps = all.bn + all.kzhN + all.n;
   const pct = steps ? Math.round(((all.ready + all.kzh + all.pf) / steps) * 100) : 0;
-  const mood = moodOf(all.n ? Math.round((all.ready / all.n) * 100) : 0);
+  const mood = moodOf(all.bn ? Math.round((all.ready / all.bn) * 100) : 0);
   const xp = xpOf(all);
   const lv = levelOf(xp);
   const idx = monthIndex(periodLabel(S.current));
   const days = idx != null ? deadlineText(Math.floor(idx / 12), idx % 12) : null;
   const nBadges = Object.keys(badgesFor(S.user.id)).length;
   const name = (S.user.name || '').split(' ')[0];
-  const meter = (cls, label, v, n) => `
-    <div class="meter ${cls}">
-      <span class="meter-label">${label}</span>
-      <span class="meter-track"><i style="width:${n ? Math.round((v / n) * 100) : 0}%"></i></span>
-      <b>${v}<small>/${n}</small></b>
-    </div>`;
+  // Үш шеңбер: сырты — Дайын, ортасы — ҚЖ, іші — ПФ
+  const ring = (cls, r, v, n) => {
+    const c = 2 * Math.PI * r;
+    const k = n ? v / n : 0;
+    return `<circle class="trk" cx="60" cy="60" r="${r}"/><circle class="${cls}" cx="60" cy="60" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c * (1 - k)).toFixed(1)}"/>`;
+  };
+  const stat = (cls, label, v, n) => `<div class="stat ${cls}"><span><i class="dot ${cls}"></i>${label}</span><b>${v}<small> / ${n}</small></b></div>`;
   const lines = sectionsOf().filter((sec) => sec.groups.length).map((sec) => {
     const st = stats(sec.groups.flatMap((g) => g.tasks));
     const w = st.n ? Math.round((st.complete / st.n) * 100) : 0;
     return `<li class="${st.complete === st.n ? 'ok' : ''}"><span>${esc(sec.line)}</span><span class="strip"><i style="width:${w}%"></i></span><b>${st.complete}/${st.n}</b></li>`;
   }).join('');
   return `
-    <section class="board">
-      <div class="wrap board-grid">
-        <div class="board-main">
-          <p class="board-hello">${greeting()}${name ? `, ${esc(name)}` : ''}! <span>${mood.text}</span></p>
-          <div class="board-pct"><b>${pct}</b><span>%</span></div>
-          <p class="board-sub">${esc(periodLabel(S.view))} · ${all.complete} тапсырма толық бітті, ${all.n - all.complete} қалды</p>
-          <p class="board-q">${all.qDone.toLocaleString('ru')} / ${all.q.toLocaleString('ru')} сұрақ құрастырылды</p>
+    <section class="board wrap">
+      <div class="board-grid">
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">${ring('r-ready', 52, all.ready, all.bn)}${ring('r-kzh', 38, all.kzh, all.kzhN)}${ring('r-pf', 24, all.pf, all.n)}</svg>
         </div>
-        <div class="board-side">
-          ${meter('ready', 'Дайын', all.ready, all.n)}
-          ${meter('kzh', 'ҚЖ', all.kzh, all.kzhN)}
-          ${meter('pf', 'ПФ', all.pf, all.n)}
+        <div class="board-main">
+          <p class="board-hello">${greeting()}${name ? `, ${esc(name)}` : ''}!<span>${mood.text} · ${pct}% орындалды · ${all.qDone.toLocaleString('ru')} / ${all.q.toLocaleString('ru')} сұрақ</span></p>
+          <div class="stats">${stat('ready', 'Дайын', all.ready, all.bn)}${stat('kzh', 'ҚЖ', all.kzh, all.kzhN)}${stat('pf', 'ПФ', all.pf, all.n)}</div>
           ${lines ? `<ul class="lines">${lines}</ul>` : ''}
         </div>
       </div>
-      <div class="wrap board-foot">
+      <div class="board-foot">
         ${archive || !days ? '' : `<button class="info-chip ${days.urgent ? 'urgent' : ''}" data-act="rename" title="Ай атауын өзгерту">${days.text}</button>`}
         <button class="info-chip" data-act="badges">🏅 ${nBadges}/${BADGES.length} бейдж</button>
         <button class="info-chip level-chip" data-act="level">${lv.icon} ${lv.index}-деңгей · ${esc(lv.name)}<span class="level-bar"><span style="width:${lv.pct}%"></span></span><small>${xp}${lv.next ? ` / ${lv.next.xp}` : ''} XP</small></button>
@@ -513,7 +512,7 @@ function renderSectionList(archive) {
     const st = stats(sec.groups.flatMap((g) => g.tasks));
     return `
       <section class="section">
-        <div class="sec-head"><h2>${esc(sec.line)}</h2><span class="pill ${st.complete === st.n ? 'ok' : ''}">${st.ready}/${st.n} дайын</span></div>
+        <div class="sec-head"><h2>${esc(sec.line)}</h2><span class="pill ${st.complete === st.n ? 'ok' : ''}">${st.ready}/${st.bn} дайын</span></div>
         <div class="groups">${cards}</div>
       </section>`;
   }).join('');
@@ -711,23 +710,28 @@ function openTemplate() {
   const offset = from != null && to != null ? to - from : 0;
   const old = S.tasks.filter((t) => isVisible(t, S.current));
   openDialog(`
-    <h2>📋 VPS үлгі тізімі</h2>
-    <p class="hint">VIP, PREM, STAN бөлімдеріне ${templateRows().length} тапсырма <b>${esc(periodLabel(S.current))}</b> айынан бастап қосылады.
-      Алгебра — 1, 3-апта, геометрия — 2, 4-апта.</p>
-    <form>
-      ${old.length ? `<label class="check-line"><input type="checkbox" name="clear"><span>Қазіргі ${old.length} тапсырманы осы айдан өшіру (өткен айлардағы тарихы сақталады)</span></label>` : ''}
+    <h2>VPS тапсырмаларын қосу</h2>
+    <p class="hint">${templateRows().length} тапсырма · <b>${esc(periodLabel(S.current))}</b> айынан бастап</p>
+    <ul class="tpl-list">
+      <li><b>VIP</b><span>ТС · СТ · Геом ҮЖ · КУИЗ</span></li>
+      <li><b>PREM</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
+      <li><b>STAN</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
+    </ul>
+    <p class="hint">Алгебра — 1, 3-апта · Геометрия — 2, 4-апта</p>
+    <form class="form">
+      ${old.length ? `<label class="choice"><input type="checkbox" name="clear" checked><span><b>Ескі ${old.length} тапсырманы алып тастау</b><small>Осы айдан бастап. Өткен айлардағы тарихы сақталады.</small></span></label>` : ''}
     </form>
     <div class="dlg-actions">
       <button class="btn ghost" data-dlg="close">Болдырмау</button>
       <button class="btn primary" data-dlg="save">Қосу</button>
     </div>`, {
     save: async (f) => {
-      if (f.clear) for (const t of old) await S.store.removeTask(t.id, S.current);
-      let order = f.clear ? 0 : Math.max(0, ...S.tasks.map((t) => t.sort_order));
+      let order = Math.max(0, ...S.tasks.map((t) => t.sort_order));
       const rows = templateRows().map((r) => ({
         ...r, base_month: Math.max(1, r.base_month + offset), start_period: S.current, sort_order: ++order,
       }));
       await S.store.addTasks(rows);
+      if (f.clear) for (const t of old) await S.store.removeTask(t.id, S.current);
       await loadAll();
       renderMain();
       toast(`${rows.length} тапсырма қосылды`, 'info');
@@ -910,7 +914,7 @@ function openAdd() {
         ${[1, 2, 3, 4, 5].map((w) => `<label class="wk-opt"><input type="checkbox" name="w${w}" ${w <= 4 ? 'checked' : ''}><span>${w}</span></label>`).join('')}
       </fieldset>
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', 1, 0)}
+        ${numberField('variants', 'Нұсқа саны', 1)}
         ${numberField('questions', '1 нұсқадағы сұрақ', 30, 0)}
       </div>
       ${kzhField(true)}
@@ -975,7 +979,7 @@ function planAdd(form) {
   if (!name) return { ...plan, error: 'Атауын жазыңыз' };
   if (!(month > 0)) return { ...plan, error: 'Ай нөмірін жазыңыз (мысалы 4)' };
   if (!weeks.length) return { ...plan, error: 'Кемінде бір апта таңдаңыз' };
-  if (!(variants >= 0) || !(questions >= 0)) return { ...plan, error: 'Нұсқа мен сұрақ санын жазыңыз' };
+  if (!(variants > 0) || !(questions >= 0)) return { ...plan, error: 'Нұсқа мен сұрақ санын жазыңыз' };
 
   let order = Math.max(0, ...S.tasks.map((t) => t.sort_order));
   for (const week of weeks) {
@@ -1000,7 +1004,7 @@ function openEditTask(task) {
     <p class="hint">${SUBJECTS[task.subject]}${p.updated_at ? ` · Соңғы өзгеріс: ${fmtTime(p.updated_at)}` : ''}</p>
     <form class="form">
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', task.variants, 0)}
+        ${numberField('variants', 'Нұсқа саны', task.variants)}
         ${numberField('questions', '1 нұсқадағы сұрақ', task.questions, 0)}
       </div>
     </form>
@@ -1031,7 +1035,7 @@ function openEditGroup(key) {
     <form class="form">
       <label>Атауы<input name="name" required value="${esc(g.name)}"></label>
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', t0.variants, 0)}
+        ${numberField('variants', 'Нұсқа саны', t0.variants)}
         ${numberField('questions', '1 нұсқадағы сұрақ', t0.questions, 0)}
       </div>
       ${kzhField(hasKzh(t0))}

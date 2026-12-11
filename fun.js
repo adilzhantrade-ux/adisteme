@@ -144,7 +144,7 @@ export function checkBadges(ctx) {
     earned.push(BADGES.find((b) => b.id === id));
   };
   give('first');
-  if (ctx.all.n && ctx.all.ready / ctx.all.n >= 0.5) give('half');
+  if (ctx.all.bn && ctx.all.ready / ctx.all.bn >= 0.5) give('half');
   if (ctx.all.n && ctx.all.complete === ctx.all.n) give('full');
   if (ctx.combo >= 5) give('combo5');
   if (h >= 23 || h < 4) give('night');

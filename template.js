@@ -10,24 +10,24 @@ const GEO = [2, 4];
 export const SECTIONS = ['VIP', 'PREM', 'STAN', 'JUN PRO', 'SMART PRO'];
 
 // пән, атауы, апталар, ай нөмірі, нұсқа, 1 нұсқадағы сұрақ, k: false = ҚЖ жоқ
-// v: 0 = құрастыру жоқ (ТС — тек ПФ салынады)
+// ТС — құрастыру жоқ, тек ПФ (app.js атауынан таниды; база нұсқа ≥ 1 талап етеді)
 // VIP СТ ↔ PREM СТ және VIP КУИЗ ↔ PREM КУИЗ: құрастыру ортақ, ҚЖ мен ПФ бөлек (app.js → LINKED).
 const SERIES = [
-  { s: 'MAT',  n: 'VIP ТС',          w: ALG, m: 1, v: 0, q: 0,  k: false },
-  { s: 'GEOM', n: 'VIP ТС',          w: GEO, m: 1, v: 0, q: 0,  k: false },
+  { s: 'MAT',  n: 'VIP ТС',          w: ALG, m: 1, v: 1, q: 1,  k: false },
+  { s: 'GEOM', n: 'VIP ТС',          w: GEO, m: 1, v: 1, q: 1,  k: false },
   { s: 'MAT',  n: 'VIP СТ',          w: ALG, m: 1, v: 5, q: 20 },
   { s: 'GEOM', n: 'VIP ҮЖ',          w: GEO, m: 1, v: 2, q: 30 },
   { s: 'GEOM', n: 'VIP КУИЗ',        w: GEO, m: 1, v: 1, q: 50, k: false },
 
-  { s: 'MAT',  n: 'PREM ТС',         w: ALG, m: 1, v: 0, q: 0,  k: false },
-  { s: 'GEOM', n: 'PREM ТС',         w: GEO, m: 1, v: 0, q: 0,  k: false },
+  { s: 'MAT',  n: 'PREM ТС',         w: ALG, m: 1, v: 1, q: 1,  k: false },
+  { s: 'GEOM', n: 'PREM ТС',         w: GEO, m: 1, v: 1, q: 1,  k: false },
   { s: 'MAT',  n: 'PREM СТ',         w: ALG, m: 1, v: 5, q: 20 },
   { s: 'MAT',  n: 'PREM ҮЖ 1-блок',  w: ALG, m: 1, v: 3, q: 25 },
   { s: 'MAT',  n: 'PREM ҮЖ 2-блок',  w: ALG, m: 1, v: 3, q: 25 },
   { s: 'GEOM', n: 'PREM КУИЗ',       w: GEO, m: 1, v: 1, q: 50, k: false },
 
-  { s: 'MAT',  n: 'STAN ТС',         w: ALG, m: 1, v: 0, q: 0,  k: false },
-  { s: 'GEOM', n: 'STAN ТС',         w: GEO, m: 1, v: 0, q: 0,  k: false },
+  { s: 'MAT',  n: 'STAN ТС',         w: ALG, m: 1, v: 1, q: 1,  k: false },
+  { s: 'GEOM', n: 'STAN ТС',         w: GEO, m: 1, v: 1, q: 1,  k: false },
   { s: 'MAT',  n: 'STAN СТ',         w: ALG, m: 1, v: 5, q: 15 },
   { s: 'MAT',  n: 'STAN ҮЖ 1-блок',  w: ALG, m: 1, v: 3, q: 20 },
   { s: 'MAT',  n: 'STAN ҮЖ 2-блок',  w: ALG, m: 1, v: 3, q: 20 },

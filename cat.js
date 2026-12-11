@@ -1,8 +1,8 @@
 // Жануар 🐾 — экранның төменгі бұрышында тұрады (мысық, жолбарыс, арыстан, қасқыр, түлкі, панда).
 // Көзі саусақ/тінтуірдің соңынан ереді, белгі қойсаң секіреді, ұзақ тыныштықта ұйықтайды.
 // Өз бетінше: тұрып жүреді, дыбыс шығарады, қолын жалайды, есінейді, жан-жағына қарайды.
-import { petSound, preloadPetSound } from './fun.js?v=6';
-import { PETS, sitSvg, walkSvg, petPreview } from './pets.js?v=6';
+import { petSound, preloadPetSound } from './fun.js?v=7';
+import { PETS, sitSvg, walkSvg, petPreview } from './pets.js?v=7';
 
 export { PETS, petPreview };
 
