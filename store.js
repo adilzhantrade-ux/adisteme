@@ -75,7 +75,11 @@ async function createSupabaseStore() {
       return { ...user, name };
     },
     async initAccount(login, name, label, template, offset) {
-      check(await sb.rpc('init_account', { p_login: login, p_name: name, p_label: label, p_template: template, p_offset: offset }));
+      check(await sb.rpc('init_account', { p_login: login, p_name: name, p_label: label, p_template: false, p_offset: offset }));
+      if (template) {
+        const rows = templateRows().map((r) => ({ ...r, base_month: Math.max(1, r.base_month + offset), start_period: 1 }));
+        check(await sb.from('tasks').insert(rows));
+      }
       return getUser();
     },
     async signOut() {

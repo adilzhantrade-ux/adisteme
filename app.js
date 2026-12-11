@@ -1,5 +1,5 @@
 import { createStore, errorText, validEmail } from './store.js?v=4';
-import { TEMPLATE_LABEL, templateRows } from './template.js?v=4';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=4';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
@@ -11,7 +11,10 @@ const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
 const FILTERS = { all: 'Барлығы', todo: 'Қалғаны', done: 'Біткені' };
 // Бағыттар: атаудың басы бойынша бөлінеді (ұзынырақ префикс алдымен)
-const LINES = ['SMART PRO', 'SMART', 'JUNIOR', 'TURBO'];
+const LINES = ['SMART PRO', 'JUN PRO', 'VIP', 'PREM', 'STAN', 'SMART', 'JUNIOR', 'TURBO'];
+// Құрастыруы ортақ бөлімдер мен тапсырмалар: біреуіне белгі қойса, екіншісіне де қойылады (ҚЖ, ПФ бөлек)
+const LINKED_LINES = ['VIP', 'PREM'];
+const LINKED_KINDS = ['СТ', 'КУИЗ'];
 // TURBO (қосымша үй жұмысы) — SMART PRO-ның бөлігі
 const LINE_ALIASES = { TURBO: 'SMART PRO' };
 const CHECK_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7"/></svg>';
@@ -63,6 +66,7 @@ const labelOf = (t, p = S.view) => (t.week ? `${monthOf(t, p)}.${t.week}` : `${m
 const fullName = (t, p = S.view) => `${t.name} ${labelOf(t, p)}`;
 const hasKzh = (t) => t.has_kzh !== false;
 const progOf = (t) => S.progress.get(t.id) || { done: 0, kzh: false, pf: false };
+const noBuild = (t) => !(t.variants > 0); // ТС: құрастыру жоқ, тек ПФ
 const isReady = (t, p = progOf(t)) => p.done >= t.variants;
 const isComplete = (t, p = progOf(t)) => isReady(t, p) && (p.kzh || !hasKzh(t)) && p.pf;
 const periodLabel = (id) => S.periods.find((p) => p.id === id)?.label || `${id}-кезең`;
@@ -75,6 +79,14 @@ function lineOf(name) {
 function shortName(name) {
   const line = lineOf(name);
   return name.toUpperCase().startsWith(line) ? name.slice(line.length).trim() || name : name;
+}
+
+function linkedOf(t) {
+  const line = lineOf(t.name);
+  const kind = shortName(t.name).toUpperCase();
+  if (!LINKED_LINES.includes(line) || !LINKED_KINDS.includes(kind)) return [];
+  return S.tasks.filter((o) => o.id !== t.id && isVisible(o) && o.subject === t.subject && o.week === t.week
+    && monthOf(o) === monthOf(t) && LINKED_LINES.includes(lineOf(o.name)) && shortName(o.name).toUpperCase() === kind);
 }
 
 function visibleTasks(subject) {
@@ -99,7 +111,8 @@ function sectionsOf(subject) {
     if (!sections.has(line)) sections.set(line, { line, groups: [] });
     sections.get(line).groups.push(g);
   }
-  return [...sections.values()];
+  const fixed = SECTIONS.map((line) => sections.get(line) || { line, groups: [] });
+  return [...fixed, ...[...sections.values()].filter((s) => !SECTIONS.includes(s.line))];
 }
 
 function stats(tasks) {
@@ -165,13 +178,20 @@ function scheduleReload() {
   }, 400);
 }
 
-function updateProgress(task, patch) {
+function updateProgress(task, patch, linked = true) {
   const before = { ...progOf(task) };
   const after = { ...before, ...patch, updated_at: new Date().toISOString() };
   const period = S.view;
   S.progress.set(task.id, { ...after, task_id: task.id, period_id: period });
+  // Құрастыру ортақ: VIP СТ ↔ PREM СТ т.с.с. (тек done, ҚЖ мен ПФ бөлек)
+  if (linked && 'done' in patch) {
+    for (const o of linkedOf(task)) {
+      const done = Math.min(patch.done, o.variants);
+      if (progOf(o).done !== done) updateProgress(o, { done }, false);
+    }
+  }
   renderMain();
-  praise(task, before, after);
+  if (linked) praise(task, before, after);
 
   S.pending++;
   const run = (S.queues.get(task.id) || Promise.resolve())
@@ -346,7 +366,7 @@ function renderSetup() {
           <label>Қай айдың материалдарын жасап жатырсыз?<input name="label" required value="${esc(label)}"></label>
           <div class="choices">
             <label class="choice"><input type="radio" name="start" value="template" checked>
-              <span><b>Үлгі тізіммен</b><small>SMART, SMART PRO, JUNIOR — ${count} тапсырма (${esc(TEMPLATE_LABEL)}). Кейін өзгертуге болады.</small></span></label>
+              <span><b>Үлгі тізіммен</b><small>VIP, PREM, STAN — ${count} тапсырма (${esc(TEMPLATE_LABEL)}). Кейін өзгертуге болады.</small></span></label>
             <label class="choice"><input type="radio" name="start" value="empty">
               <span><b>Бос тізім</b><small>Тапсырмаларды өзім қосамын</small></span></label>
           </div>
@@ -462,7 +482,15 @@ function renderSections(archive) {
   const matches = (t) => S.filter === 'all' || (S.filter === 'done' ? isComplete(t) : !isComplete(t));
   const html = sectionsOf(S.subject).map((sec) => {
     const cards = sec.groups.map((g) => renderGroup(g, g.tasks.filter(matches), archive)).join('');
-    if (!cards) return '';
+    if (!cards && sec.groups.length) return '';
+    if (!cards) {
+      if (S.filter !== 'all') return '';
+      return `
+      <section class="section empty-sec">
+        <div class="sec-head"><h2>${esc(sec.line)}</h2><span class="pill">жоқ</span></div>
+        <p class="sec-empty">Әзірге тапсырма жоқ — «+ Тапсырма қосу» арқылы атауын «${esc(sec.line)} …» деп бастап қосыңыз.</p>
+      </section>`;
+    }
     const st = stats(sec.groups.flatMap((g) => g.tasks));
     return `
       <section class="section">
@@ -471,7 +499,7 @@ function renderSections(archive) {
       </section>`;
   }).join('');
 
-  if (html.trim()) return html;
+  if (html.replace(/<section class="section empty-sec">[\s\S]*?<\/section>/g, '').trim()) return html;
   if (S.filter === 'todo' && visibleTasks(S.subject).length) return '<div class="empty">🎉<p>Бәрі дайын! Қалған тапсырма жоқ.</p></div>';
   if (S.filter === 'done') return '<div class="empty">⏳<p>Әзірге толық біткен тапсырма жоқ.</p></div>';
   return '<div class="empty">📭<p>Бұл пәнде тапсырма жоқ. «+ Тапсырма қосу» басыңыз.</p></div>';
@@ -482,7 +510,8 @@ function renderGroup(g, rows, archive) {
   const s = stats(g.tasks);
   const t0 = g.tasks[0];
   const same = g.tasks.every((t) => t.variants === t0.variants && t.questions === t0.questions);
-  const meta = same ? `${t0.variants} нұсқа × ${t0.questions} сұрақ = ${t0.variants * t0.questions}` : 'әр түрлі нұсқа саны';
+  const linked = linkedOf(t0).length ? ' · 🔗 құрастыру ортақ' : '';
+  const meta = (same ? (noBuild(t0) ? 'Тек платформаға салу' : `${t0.variants} нұсқа × ${t0.questions} сұрақ = ${t0.variants * t0.questions}`) : 'әр түрлі нұсқа саны') + linked;
   const kzh = g.tasks.some(hasKzh);
   return `
     <section class="card ${s.complete === s.n ? 'complete' : ''}" data-group="${esc(g.key)}">
@@ -505,15 +534,15 @@ function renderRow(t, archive) {
   const check = (field, on, label) =>
     `<button class="chk ${field} ${on ? 'on' : ''}" data-act="${field}" aria-pressed="${on}" aria-label="${label}">${on ? CHECK_SVG : ''}</button>`;
   return `
-    <div class="row ${ready ? 'ready' : ''} ${isComplete(t, p) ? 'complete' : ''}" data-task="${t.id}">
+    <div class="row ${ready && !noBuild(t) ? 'ready' : ''} ${isComplete(t, p) ? 'complete' : ''}" data-task="${t.id}">
       <button class="wk" data-act="edit-task" ${archive ? 'disabled' : ''}>${labelOf(t)}</button>
-      <div class="stepper">
+      ${noBuild(t) ? '<span class="stepper na">құрастыру жоқ</span>' : `<div class="stepper">
         <button data-act="dec" aria-label="Азайту" ${p.done <= 0 ? 'disabled' : ''}>−</button>
         <span><b>${p.done}</b>/${t.variants}</span>
         <button data-act="inc" aria-label="Көбейту" ${p.done >= t.variants ? 'disabled' : ''}>+</button>
-      </div>
-      ${check('ready', ready, 'Дайын')}
-      ${hasKzh(t) ? check('kzh', p.kzh, 'Қатемен жұмыс') : '<span class="chk-na" title="QUIZ-де қатемен жұмыс жоқ">—</span>'}
+      </div>`}
+      ${noBuild(t) ? '<span class="chk-na">—</span>' : check('ready', ready, 'Дайын')}
+      ${hasKzh(t) ? check('kzh', p.kzh, 'Қатемен жұмыс') : '<span class="chk-na" title="Қатемен жұмыс жоқ">—</span>'}
       ${check('pf', p.pf, 'Платформаға салынды')}
     </div>`;
 }
@@ -624,6 +653,7 @@ function openMenu() {
     <div class="menu-list">
       <button data-dlg="advance"><span>📅</span>Келесі айға өту<small>${esc(periodLabel(S.current))} → ${esc(nextMonthLabel(periodLabel(S.current)) || 'жаңа ай')}</small></button>
       ${canUndo ? '<button data-dlg="undo"><span>↩️</span>Ай ауысуын қайтару<small>Қате басылып кетсе</small></button>' : ''}
+      <button data-dlg="template"><span>📋</span>VPS үлгі тізімін қосу<small>VIP, PREM, STAN — ${templateRows().length} тапсырма</small></button>
       <button data-dlg="rename"><span>✏️</span>Ай атауын өзгерту<small>${esc(periodLabel(S.view))}</small></button>
       <button data-dlg="badges"><span>🏅</span>Жетістіктер<small>${nBadges} / ${BADGES.length} бейдж ашылды</small></button>
       <button data-dlg="pets"><span>🐾</span>Жануар таңдау<small>${currentPet() === 'none' ? 'Жасырулы' : esc(PETS[currentPet()]?.name || '')}</small></button>
@@ -635,6 +665,7 @@ function openMenu() {
     advance: () => { setTimeout(openAdvance); },
     undo: () => { setTimeout(doUndo); },
     rename: () => { setTimeout(openRename); },
+    template: () => { setTimeout(openTemplate); },
     badges: () => { setTimeout(openBadges); },
     pets: () => { setTimeout(openPets); },
     theme: () => {
@@ -649,6 +680,37 @@ function openMenu() {
     logout: async () => {
       await S.store.signOut();
       location.reload();
+    },
+  });
+}
+
+// Үлгі тізімді қазіргі айға қосу (ескі аккаунттар үшін). Ескілерін осы айдан өшіруге болады.
+function openTemplate() {
+  const from = monthIndex(TEMPLATE_LABEL);
+  const to = monthIndex(periodLabel(S.current));
+  const offset = from != null && to != null ? to - from : 0;
+  const old = S.tasks.filter((t) => isVisible(t, S.current));
+  openDialog(`
+    <h2>📋 VPS үлгі тізімі</h2>
+    <p class="hint">VIP, PREM, STAN бөлімдеріне ${templateRows().length} тапсырма <b>${esc(periodLabel(S.current))}</b> айынан бастап қосылады.
+      Алгебра — 1, 3-апта, геометрия — 2, 4-апта.</p>
+    <form>
+      ${old.length ? `<label class="check-line"><input type="checkbox" name="clear"><span>Қазіргі ${old.length} тапсырманы осы айдан өшіру (өткен айлардағы тарихы сақталады)</span></label>` : ''}
+    </form>
+    <div class="dlg-actions">
+      <button class="btn ghost" data-dlg="close">Болдырмау</button>
+      <button class="btn primary" data-dlg="save">Қосу</button>
+    </div>`, {
+    save: async (f) => {
+      if (f.clear) for (const t of old) await S.store.removeTask(t.id, S.current);
+      let order = f.clear ? 0 : Math.max(0, ...S.tasks.map((t) => t.sort_order));
+      const rows = templateRows().map((r) => ({
+        ...r, base_month: Math.max(1, r.base_month + offset), start_period: S.current, sort_order: ++order,
+      }));
+      await S.store.addTasks(rows);
+      await loadAll();
+      renderMain();
+      toast(`${rows.length} тапсырма қосылды`, 'info');
     },
   });
 }
@@ -828,7 +890,7 @@ function openAdd() {
         ${[1, 2, 3, 4, 5].map((w) => `<label class="wk-opt"><input type="checkbox" name="w${w}" ${w <= 4 ? 'checked' : ''}><span>${w}</span></label>`).join('')}
       </fieldset>
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны', 1)}
+        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', 1, 0)}
         ${numberField('questions', '1 нұсқадағы сұрақ', 30, 0)}
       </div>
       ${kzhField(true)}
@@ -893,7 +955,7 @@ function planAdd(form) {
   if (!name) return { ...plan, error: 'Атауын жазыңыз' };
   if (!(month > 0)) return { ...plan, error: 'Ай нөмірін жазыңыз (мысалы 4)' };
   if (!weeks.length) return { ...plan, error: 'Кемінде бір апта таңдаңыз' };
-  if (!(variants > 0) || !(questions >= 0)) return { ...plan, error: 'Нұсқа мен сұрақ санын жазыңыз' };
+  if (!(variants >= 0) || !(questions >= 0)) return { ...plan, error: 'Нұсқа мен сұрақ санын жазыңыз' };
 
   let order = Math.max(0, ...S.tasks.map((t) => t.sort_order));
   for (const week of weeks) {
@@ -918,7 +980,7 @@ function openEditTask(task) {
     <p class="hint">${SUBJECTS[task.subject]}${p.updated_at ? ` · Соңғы өзгеріс: ${fmtTime(p.updated_at)}` : ''}</p>
     <form class="form">
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны', task.variants)}
+        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', task.variants, 0)}
         ${numberField('questions', '1 нұсқадағы сұрақ', task.questions, 0)}
       </div>
     </form>
@@ -949,7 +1011,7 @@ function openEditGroup(key) {
     <form class="form">
       <label>Атауы<input name="name" required value="${esc(g.name)}"></label>
       <div class="two">
-        ${numberField('variants', 'Нұсқа саны', t0.variants)}
+        ${numberField('variants', 'Нұсқа саны (ТС үшін 0)', t0.variants, 0)}
         ${numberField('questions', '1 нұсқадағы сұрақ', t0.questions, 0)}
       </div>
       ${kzhField(hasKzh(t0))}

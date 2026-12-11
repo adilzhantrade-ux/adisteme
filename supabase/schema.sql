@@ -89,7 +89,7 @@ create policy own_task on public.progress as restrictive for all to authenticate
 
 -- ------------------------------------------------------------ Функциялар (RPC)
 
--- Жаңа аккаунтты баптау: профиль, бірінші ай, қаласа үлгі тізім (template.js-пен бірдей)
+-- Жаңа аккаунтты баптау: профиль, бірінші ай
 create or replace function public.init_account(
   p_login text, p_name text, p_label text, p_template boolean, p_offset int
 ) returns void
@@ -103,28 +103,7 @@ begin
   insert into public.periods (user_id, id, label) values (uid, 1, p_label);
   insert into public.app_state (user_id, current_period) values (uid, 1);
 
-  if p_template then
-    insert into public.tasks (user_id, subject, name, week, base_month, variants, questions, has_kzh, sort_order, start_period)
-    select uid, s.subject, s.name, w.week, greatest(1, s.m + coalesce(p_offset, 0)), s.v, s.q, s.k,
-           row_number() over (order by s.ord, w.ord), 1
-    from (values
-      (1,  'MAT',  'SMART СТ',        4, 8, 15, true,  array[1,2,3]),
-      (2,  'MAT',  'SMART АТ',        4, 3, 40, true,  array[null]::int[]),
-      (3,  'MAT',  'SMART СТ',        2, 8, 15, true,  array[1,2,3]),
-      (4,  'MAT',  'SMART АТ',        2, 3, 40, true,  array[null]::int[]),
-      (5,  'MAT',  'SMART PRO СТ',    4, 2, 20, true,  array[1,2,3]),
-      (6,  'MAT',  'SMART PRO АТ',    4, 3, 40, true,  array[null]::int[]),
-      (7,  'MAT',  'SMART PRO СТ ҚТ', 4, 1, 20, true,  array[1,2,3]),
-      (8,  'MAT',  'JUNIOR УЖ',       4, 3, 30, true,  array[1,2,3,4]),
-      (9,  'MAT',  'TURBO ҚҰЖ',       4, 1, 30, true,  array[1,2,3,4]),
-      (10, 'MAT',  'SMART QUIZ',      4, 1, 30, false, array[1,2,3,4]),
-      (11, 'MAT',  'SMART QUIZ',      2, 1, 30, false, array[1,2,3,4]),
-      (12, 'GEOM', 'SMART СТ',        2, 3, 15, true,  array[1,2,3]),
-      (13, 'GEOM', 'SMART АТ',        2, 2, 40, true,  array[null]::int[]),
-      (14, 'GEOM', 'TURBO ҚҰЖ',       1, 1, 30, true,  array[1,2,3,4])
-    ) as s(ord, subject, name, m, v, q, k, weeks)
-    cross join lateral unnest(s.weeks) with ordinality as w(week, ord);
-  end if;
+  -- Үлгі тізімді (template.js) сайт өзі tasks кестесіне қосады; p_template, p_offset ескі нұсқамен үйлесімділік үшін.
 end $$;
 
 -- Тапсырманы осы айдан бастап өшіру (өткен айлардағы тарихы қалады)
