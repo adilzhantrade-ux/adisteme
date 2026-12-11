@@ -1,11 +1,11 @@
-import { createStore, errorText, validEmail } from './store.js?v=9';
-import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=9';
+import { createStore, errorText, validEmail } from './store.js?v=10';
+import { TEMPLATE_LABEL, SECTIONS, templateRows } from './template.js?v=10';
 import {
   PRAISE, BADGES, greeting, moodOf, deadlineText, proverbOfDay, xpOf, levelOf, badgesFor, checkBadges,
   comboTick, play, buzz, soundOn, setSound, confettiSmall, confettiEmoji, confettiRain,
-} from './fun.js?v=9';
-import { petSound } from './fun.js?v=9';
-import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=9';
+} from './fun.js?v=10';
+import { petSound } from './fun.js?v=10';
+import { mountCat, catReact, setPet, petWord, currentPet, PETS, petPreview } from './cat.js?v=10';
 
 const SUBJECTS = { MAT: 'Математика', GEOM: 'Геометрия' };
 const MONTHS = ['Қаңтар', 'Ақпан', 'Наурыз', 'Сәуір', 'Мамыр', 'Маусым', 'Шілде', 'Тамыз', 'Қыркүйек', 'Қазан', 'Қараша', 'Желтоқсан'];
@@ -14,7 +14,7 @@ const FILTERS = { all: 'Барлығы', todo: 'Қалғаны', done: 'Бітк
 const LINES = ['SMART PRO', 'JUN PRO', 'VIP', 'PREM', 'STAN', 'SMART', 'JUNIOR', 'TURBO'];
 // Құрастыруы ортақ бөлімдер мен тапсырмалар: біреуіне белгі қойса, екіншісіне де қойылады (ҚЖ, ПФ бөлек)
 const LINKED_LINES = ['VIP', 'PREM'];
-const LINKED_KINDS = ['СТ', 'КУИЗ', 'ҮЖ 1-БЛОК', 'ҮЖ 2-БЛОК'];
+const LINKED_KINDS = ['СТ', 'КУИЗ'];
 // TURBO (қосымша үй жұмысы) — SMART PRO-ның бөлігі
 const LINE_ALIASES = { TURBO: 'SMART PRO' };
 const CHECK_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7"/></svg>';
@@ -718,7 +718,7 @@ function openTemplate() {
     <h2>VPS тапсырмаларын қосу</h2>
     <p class="hint">${missing.length ? `${missing.length} тапсырма қосылады` : 'Барлық тапсырма қосылып қойған'} · <b>${esc(periodLabel(S.current))}</b> айынан бастап</p>
     <ul class="tpl-list">
-      <li><b>VIP</b><span>ТС · СТ · ҮЖ 1, 2-блок · Геом ҮЖ · КУИЗ</span></li>
+      <li><b>VIP</b><span>ТС · СТ · Геом ҮЖ · КУИЗ</span></li>
       <li><b>PREM</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
       <li><b>STAN</b><span>ТС · СТ · ҮЖ 1, 2-блок · КУИЗ</span></li>
     </ul>

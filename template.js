@@ -11,13 +11,11 @@ export const SECTIONS = ['VIP', 'PREM', 'STAN', 'JUN PRO', 'SMART PRO'];
 
 // пән, атауы, апталар, ай нөмірі, нұсқа, 1 нұсқадағы сұрақ, k: false = ҚЖ жоқ
 // ТС — құрастыру жоқ, тек ПФ (app.js атауынан таниды; база нұсқа ≥ 1 талап етеді)
-// VIP ↔ PREM: СТ, ҮЖ 1/2-блок, КУИЗ — құрастыру ортақ, ҚЖ мен ПФ бөлек (app.js → LINKED).
+// VIP ↔ PREM: СТ және КУИЗ — құрастыру ортақ, ҚЖ мен ПФ бөлек (app.js → LINKED).
 const SERIES = [
   { s: 'MAT',  n: 'VIP ТС',          w: ALG, m: 1, v: 1, q: 1,  k: false },
   { s: 'GEOM', n: 'VIP ТС',          w: GEO, m: 1, v: 1, q: 1,  k: false },
   { s: 'MAT',  n: 'VIP СТ',          w: ALG, m: 1, v: 5, q: 20 },
-  { s: 'MAT',  n: 'VIP ҮЖ 1-блок',   w: ALG, m: 1, v: 3, q: 30 },
-  { s: 'MAT',  n: 'VIP ҮЖ 2-блок',   w: ALG, m: 1, v: 3, q: 30 },
   { s: 'GEOM', n: 'VIP ҮЖ',          w: GEO, m: 1, v: 2, q: 30 },
   { s: 'GEOM', n: 'VIP КУИЗ',        w: GEO, m: 1, v: 1, q: 50, k: false },
 
